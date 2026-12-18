@@ -4,7 +4,10 @@ import com.pragma.person.infrastructure.entrypoints.dto.EnrollmentRequestDTO;
 import com.pragma.person.infrastructure.entrypoints.dto.PersonDTO;
 import com.pragma.person.infrastructure.entrypoints.handler.PersonHandlerImpl;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -40,9 +43,18 @@ public class RouterRest {
                     beanMethod = "registerPerson",
                     operation = @Operation(
                             operationId = "registerPerson",
-                            summary = "Registrar una nueva persona",
+                            summary = "Registrar una nueva persona (público, rol USER por defecto)",
                             tags = {"Personas"},
-                            requestBody = @RequestBody(required = true, content = @Content(schema = @Schema(implementation = PersonDTO.class))),
+                            requestBody = @RequestBody(
+                                    required = true,
+                                    content = @Content(
+                                            schema = @Schema(implementation = PersonDTO.class),
+                                            examples = @ExampleObject(
+                                                    name = "Registro de usuario (USER)",
+                                                    value = "{\"name\":\"juan.perez\",\"email\":\"juan.perez@pragma.com\",\"description\":\"Desarrollador backend\"}"
+                                            )
+                                    )
+                            ),
                             responses = {
                                     @ApiResponse(responseCode = "201", description = "Persona registrada exitosamente")
                             }
@@ -58,9 +70,21 @@ public class RouterRest {
                     operation = @Operation(
                             operationId = "enrollInBootcamps",
                             summary = "Inscribir una persona en uno o más bootcamps (HU 7)",
-                            description = "Valida máximo 5 bootcamps simultáneos y que no coincidan en fecha de lanzamiento y duración.",
+                            description = "Valida máximo 5 bootcamps simultáneos y que no coincidan en fecha de lanzamiento y duración. Un USER solo puede inscribirse a sí mismo.",
                             tags = {"Inscripciones"},
-                            requestBody = @RequestBody(required = true, content = @Content(schema = @Schema(implementation = EnrollmentRequestDTO.class))),
+                            parameters = {
+                                    @Parameter(in = ParameterIn.PATH, name = "personId", required = true, description = "ID de la persona a inscribir", example = "2")
+                            },
+                            requestBody = @RequestBody(
+                                    required = true,
+                                    content = @Content(
+                                            schema = @Schema(implementation = EnrollmentRequestDTO.class),
+                                            examples = @ExampleObject(
+                                                    name = "Inscripción a bootcamps",
+                                                    value = "{\"bootcampIds\":[1,2]}"
+                                            )
+                                    )
+                            ),
                             responses = {
                                     @ApiResponse(responseCode = "201", description = "Inscripción realizada exitosamente"),
                                     @ApiResponse(responseCode = "400", description = "Cruce de fechas o límite de 5 bootcamps excedido")
@@ -91,7 +115,11 @@ public class RouterRest {
                     operation = @Operation(
                             operationId = "getEnrolledBootcamps",
                             summary = "Consultar bootcamps en los que está inscrita una persona",
+                            description = "Un USER solo puede consultar sus propias inscripciones; ADMIN puede consultar las de cualquier persona.",
                             tags = {"Inscripciones"},
+                            parameters = {
+                                    @Parameter(in = ParameterIn.PATH, name = "personId", required = true, description = "ID de la persona", example = "2")
+                            },
                             responses = {
                                     @ApiResponse(responseCode = "200", description = "Bootcamps inscritos consultados exitosamente"),
                                     @ApiResponse(responseCode = "403", description = "No autorizado para consultar inscripciones de otra persona"),
@@ -107,8 +135,11 @@ public class RouterRest {
                     beanMethod = "getPersonsByBootcampId",
                     operation = @Operation(
                             operationId = "getPersonsByBootcampId",
-                            summary = "Listar personas inscritas a un bootcamp",
+                            summary = "Listar personas inscritas a un bootcamp (solo ADMIN)",
                             tags = {"Inscripciones"},
+                            parameters = {
+                                    @Parameter(in = ParameterIn.PATH, name = "bootcampId", required = true, description = "ID del bootcamp", example = "1")
+                            },
                             responses = {
                                     @ApiResponse(responseCode = "200", description = "Personas consultadas exitosamente")
                             }
