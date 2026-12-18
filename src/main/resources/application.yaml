@@ -1,0 +1,38 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: ms-challenge-person
+  r2dbc:
+    url: r2dbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:db_person}?useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:svc_person}
+    password: ${DB_PASSWORD:person_secret}
+    pool:
+      enabled: true
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+  flyway:
+    enabled: false
+    locations: classpath:db/migration
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics, loggers
+  endpoint:
+    health:
+      show-details: always
+  health:
+    r2dbc:
+      enabled: true
+    diskspace:
+      enabled: false
