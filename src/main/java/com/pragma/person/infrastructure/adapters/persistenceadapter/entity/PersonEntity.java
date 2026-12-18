@@ -18,4 +18,5 @@ public class PersonEntity {
     private String name;
     private String email;
     private String description;
+    private Long idRole;
 }

@@ -44,6 +44,36 @@ public class PersonHandlerImpl {
                 .transform(mono -> handleErrors(mono, messageId));
     }
 
+    public Mono<ServerResponse> getAllPersons(ServerRequest request) {
+        String messageId = resolveMessageId(request);
+        return servicePort.getAllPersons()
+                .map(mapper::toDTO)
+                .collectList()
+                .flatMap(list -> buildSuccess(HttpStatus.OK, messageId, TechnicalMessage.PERSONS_FOUND, list))
+                .contextWrite(Context.of(X_MESSAGE_ID, messageId))
+                .transform(mono -> handleErrors(mono, messageId));
+    }
+
+    public Mono<ServerResponse> getPersonRoleByName(ServerRequest request) {
+        String messageId = resolveMessageId(request);
+        String name = request.queryParam("name").orElse("");
+        return servicePort.getPersonByName(name)
+                .map(mapper::toDTO)
+                .flatMap(person -> buildSuccess(HttpStatus.OK, messageId, TechnicalMessage.PERSONS_FOUND, person))
+                .contextWrite(Context.of(X_MESSAGE_ID, messageId))
+                .transform(mono -> handleErrors(mono, messageId));
+    }
+
+    public Mono<ServerResponse> getEnrolledBootcamps(ServerRequest request) {
+        String messageId = resolveMessageId(request);
+        return parsePathLong(request, "personId")
+                .flatMapMany(personId -> servicePort.getEnrolledBootcamps(personId, messageId))
+                .collectList()
+                .flatMap(bootcamps -> buildSuccess(HttpStatus.OK, messageId, TechnicalMessage.PERSONS_FOUND, bootcamps))
+                .contextWrite(Context.of(X_MESSAGE_ID, messageId))
+                .transform(mono -> handleErrors(mono, messageId));
+    }
+
     public Mono<ServerResponse> enrollInBootcamps(ServerRequest request) {
         String messageId = resolveMessageId(request);
         return parsePathLong(request, "personId")

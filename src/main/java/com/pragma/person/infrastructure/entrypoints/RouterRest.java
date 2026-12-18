@@ -25,6 +25,7 @@ import static org.springframework.web.reactive.function.server.RouterFunctions.r
 public class RouterRest {
 
     public static final String PERSONS_PATH = "/api/v1/persons";
+    public static final String PERSON_ROLE_PATH = "/api/v1/persons/role";
     public static final String ENROLLMENTS_PATH = "/api/v1/persons/{personId}/enrollments";
     public static final String BOOTCAMP_PERSONS_PATH = "/api/v1/persons/bootcamps/{bootcampId}";
 
@@ -67,6 +68,38 @@ public class RouterRest {
                     )
             ),
             @RouterOperation(
+                    path = PERSONS_PATH,
+                    produces = {MediaType.APPLICATION_JSON_VALUE},
+                    method = RequestMethod.GET,
+                    beanClass = PersonHandlerImpl.class,
+                    beanMethod = "getAllPersons",
+                    operation = @Operation(
+                            operationId = "getAllPersons",
+                            summary = "Listar todas las personas registradas (solo ADMIN)",
+                            tags = {"Personas"},
+                            responses = {
+                                    @ApiResponse(responseCode = "200", description = "Personas consultadas exitosamente")
+                            }
+                    )
+            ),
+            @RouterOperation(
+                    path = ENROLLMENTS_PATH,
+                    produces = {MediaType.APPLICATION_JSON_VALUE},
+                    method = RequestMethod.GET,
+                    beanClass = PersonHandlerImpl.class,
+                    beanMethod = "getEnrolledBootcamps",
+                    operation = @Operation(
+                            operationId = "getEnrolledBootcamps",
+                            summary = "Consultar bootcamps en los que está inscrita una persona",
+                            tags = {"Inscripciones"},
+                            responses = {
+                                    @ApiResponse(responseCode = "200", description = "Bootcamps inscritos consultados exitosamente"),
+                                    @ApiResponse(responseCode = "403", description = "No autorizado para consultar inscripciones de otra persona"),
+                                    @ApiResponse(responseCode = "404", description = "Persona no encontrada")
+                            }
+                    )
+            ),
+            @RouterOperation(
                     path = BOOTCAMP_PERSONS_PATH,
                     produces = {MediaType.APPLICATION_JSON_VALUE},
                     method = RequestMethod.GET,
@@ -84,7 +117,10 @@ public class RouterRest {
     })
     public RouterFunction<ServerResponse> routerFunction(PersonHandlerImpl handler) {
         return route(POST(PERSONS_PATH), handler::registerPerson)
+                .andRoute(GET(PERSONS_PATH), handler::getAllPersons)
+                .andRoute(GET(PERSON_ROLE_PATH), handler::getPersonRoleByName)
                 .andRoute(POST(ENROLLMENTS_PATH), handler::enrollInBootcamps)
+                .andRoute(GET(ENROLLMENTS_PATH), handler::getEnrolledBootcamps)
                 .andRoute(GET(BOOTCAMP_PERSONS_PATH), handler::getPersonsByBootcampId);
     }
 }

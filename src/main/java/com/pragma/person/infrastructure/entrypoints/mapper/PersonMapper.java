@@ -11,6 +11,7 @@ import org.mapstruct.Mapping;
 public interface PersonMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "role", constant = "USER")
     Person toDomain(PersonDTO dto);
 
     PersonDTO toDTO(Person person);

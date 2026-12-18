@@ -31,8 +31,9 @@ public class BootcampGatewayAdapter implements BootcampGatewayPort {
         }
         String ids = bootcampIds.stream().map(String::valueOf).collect(Collectors.joining(","));
         return bootcampWebClient.get()
-                .uri(uriBuilder -> uriBuilder.path("/api/v1/bootcamps/by-ids").queryParam("ids", ids).build())
+                .uri(uriBuilder -> uriBuilder.path("/api/v1/bootcamps").queryParam("ids", ids).build())
                 .header(X_MESSAGE_ID, messageId != null ? messageId : "")
+                .header("X-Internal-Call", "true")
                 .retrieve()
                 .bodyToMono(LIST_TYPE)
                 .flatMapMany(resp -> Flux.fromIterable(resp != null && resp.getData() != null

@@ -54,7 +54,35 @@ public class PersonUseCase implements PersonServicePort {
         return persistencePort.existsByNameOrEmail(name, email)
                 .filter(exists -> !exists)
                 .switchIfEmpty(Mono.error(new BusinessException(TechnicalMessage.PERSON_ALREADY_EXISTS)))
-                .flatMap(ok -> persistencePort.save(new Person(null, name, email, desc)));
+                .flatMap(ok -> persistencePort.save(new Person(null, name, email, desc, "USER")));
+    }
+
+    @Override
+    public Flux<Person> getAllPersons() {
+        return persistencePort.findAll();
+    }
+
+    @Override
+    public Mono<Person> getPersonByName(String name) {
+        if (name == null || name.isBlank()) {
+            return Mono.error(new BusinessException(TechnicalMessage.INVALID_PARAMETERS));
+        }
+        return persistencePort.findByName(name.trim())
+                .switchIfEmpty(Mono.error(new BusinessException(TechnicalMessage.PERSON_NOT_FOUND)));
+    }
+
+    @Override
+    public Flux<BootcampSchedule> getEnrolledBootcamps(Long personId, String messageId) {
+        if (personId == null || personId <= 0) {
+            return Flux.error(new BusinessException(TechnicalMessage.INVALID_PARAMETERS));
+        }
+        return persistencePort.findById(personId)
+                .switchIfEmpty(Mono.error(new BusinessException(TechnicalMessage.PERSON_NOT_FOUND)))
+                .flatMapMany(person -> persistencePort.findEnrolledBootcampIdsByPersonId(personId)
+                        .collectList()
+                        .flatMapMany(bootcampIds -> bootcampIds.isEmpty()
+                                ? Flux.empty()
+                                : bootcampGatewayPort.getBootcampsByIds(bootcampIds, messageId)));
     }
 
     @Override
@@ -103,8 +131,8 @@ public class PersonUseCase implements PersonServicePort {
                 .collectList()
                 .flatMap(schedules -> {
                     Set<Long> foundIds = new HashSet<>();
-                    for (BootcampSchedule s : schedules) {
-                        foundIds.add(s.id());
+                    for (BootcampSchedule schedule : schedules) {
+                        foundIds.add(schedule.id());
                     }
                     boolean allRequestedExist = requestedIds.stream().allMatch(foundIds::contains);
                     if (!allRequestedExist) {
@@ -117,17 +145,19 @@ public class PersonUseCase implements PersonServicePort {
 
                     return persistencePort.saveEnrollments(person.id(), requestedIds)
                             .thenReturn(new EnrollmentResult(person.id(), allBootcampIds))
-                            .doOnSuccess(res -> Flux.fromIterable(requestedIds)
-                                    .flatMap(bId -> reportGatewayPort.notifyEnrollmentAsync(bId, person, messageId))
+                            .doOnSuccess(enrollmentResult -> Flux.fromIterable(requestedIds)
+                                    .flatMap(bootcampId -> reportGatewayPort.notifyEnrollmentAsync(bootcampId, person, messageId))
                                     .subscribeOn(Schedulers.boundedElastic())
-                                    .subscribe(v -> {}, ex -> {}));
+                                    .subscribe(ignored -> {}, error -> {}));
                 });
     }
 
     private boolean hasAnyScheduleOverlap(List<BootcampSchedule> schedules) {
-        for (int i = 0; i < schedules.size(); i++) {
-            for (int j = i + 1; j < schedules.size(); j++) {
-                if (schedules.get(i).overlapsWith(schedules.get(j))) {
+        for (int currentIndex = 0; currentIndex < schedules.size(); currentIndex++) {
+            BootcampSchedule currentSchedule = schedules.get(currentIndex);
+            for (int nextIndex = currentIndex + 1; nextIndex < schedules.size(); nextIndex++) {
+                BootcampSchedule comparedSchedule = schedules.get(nextIndex);
+                if (currentSchedule.overlapsWith(comparedSchedule)) {
                     return true;
                 }
             }

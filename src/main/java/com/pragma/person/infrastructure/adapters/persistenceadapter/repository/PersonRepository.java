@@ -9,5 +9,6 @@ import java.util.Collection;
 
 public interface PersonRepository extends ReactiveCrudRepository<PersonEntity, Long> {
     Mono<PersonEntity> findByNameOrEmail(String name, String email);
+    Mono<PersonEntity> findByName(String name);
     Flux<PersonEntity> findByIdIn(Collection<Long> ids);
 }

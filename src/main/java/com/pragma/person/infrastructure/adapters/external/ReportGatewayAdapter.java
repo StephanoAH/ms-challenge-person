@@ -27,6 +27,7 @@ public class ReportGatewayAdapter implements ReportGatewayPort {
         return reportWebClient.patch()
                 .uri("/api/v1/reports/bootcamps/{bootcampId}/enrollments", bootcampId)
                 .header(X_MESSAGE_ID, messageId != null ? messageId : "")
+                .header("X-Internal-Call", "true")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(body)
                 .retrieve()

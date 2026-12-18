@@ -11,6 +11,7 @@ import com.pragma.person.infrastructure.adapters.persistenceadapter.PersonPersis
 import com.pragma.person.infrastructure.adapters.persistenceadapter.mapper.PersonEntityMapper;
 import com.pragma.person.infrastructure.adapters.persistenceadapter.repository.BootcampPersonRepository;
 import com.pragma.person.infrastructure.adapters.persistenceadapter.repository.PersonRepository;
+import com.pragma.person.infrastructure.adapters.persistenceadapter.repository.RoleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -23,11 +24,12 @@ public class UseCasesConfig {
 
     private final PersonRepository personRepository;
     private final BootcampPersonRepository bootcampPersonRepository;
+    private final RoleRepository roleRepository;
     private final PersonEntityMapper mapper;
 
     @Bean
     public PersonPersistencePort personPersistencePort() {
-        return new PersonPersistenceAdapter(personRepository, bootcampPersonRepository, mapper);
+        return new PersonPersistenceAdapter(personRepository, bootcampPersonRepository, roleRepository, mapper);
     }
 
     @Bean
