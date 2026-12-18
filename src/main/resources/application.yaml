@@ -17,6 +17,12 @@ spring:
     enabled: false
     locations: classpath:db/migration
 
+services:
+  bootcamp:
+    base-url: ${BOOTCAMP_SERVICE_URL:http://localhost:8083}
+  report:
+    base-url: ${REPORT_SERVICE_URL:http://localhost:8085}
+
 springdoc:
   api-docs:
     path: /v3/api-docs
