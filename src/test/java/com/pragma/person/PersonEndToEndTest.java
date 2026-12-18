@@ -35,7 +35,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -101,12 +103,12 @@ class PersonEndToEndTest {
                         new BootcampSchedule(10L, "Bootcamp A", LocalDate.of(2026, 6, 1), 30),
                         new BootcampSchedule(20L, "Bootcamp B", LocalDate.of(2026, 7, 1), 30)
                 ));
-        when(bootcampPersonRepository.saveAll(any(Iterable.class)))
+        when(bootcampPersonRepository.saveAll(anyIterable()))
                 .thenReturn(Flux.just(
                         new BootcampPersonEntity(1L, 1L, 10L),
                         new BootcampPersonEntity(2L, 1L, 20L)
                 ));
-        when(reportGatewayPort.notifyEnrollmentAsync(any(), any(), any())).thenReturn(Mono.empty());
+        lenient().when(reportGatewayPort.notifyEnrollmentAsync(any(), any(), any())).thenReturn(Mono.empty());
 
         webTestClient.post()
                 .uri("/api/v1/persons/1/enrollments")
